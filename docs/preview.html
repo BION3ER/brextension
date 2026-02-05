@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Brextension UI Preview</title>
+    <link rel="stylesheet" href="preview.css" />
+  </head>
+  <body>
+    <main class="chat">
+      <article class="message">
+        <h4>Пользователь</h4>
+        <p>Хочу сохранить этот ответ как идею.</p>
+        <button class="brextension-anchor-btn">Поставить якорь</button>
+      </article>
+      <article class="message">
+        <h4>Ассистент</h4>
+        <p>Концепция «Второй памяти» помогает не терять ключевые мысли.</p>
+        <button class="brextension-anchor-btn">Поставить якорь</button>
+      </article>
+    </main>
+    <aside class="panel open">
+      <header>
+        <h2>Якоря</h2>
+        <button type="button" class="brextension-close">×</button>
+      </header>
+      <form class="brextension-form">
+        <label>
+          Название
+          <input name="title" required maxlength="80" value="Идея про «Вторую память»" />
+        </label>
+        <label>
+          Категория
+          <input name="category" value="Идея" maxlength="24" />
+        </label>
+        <label>
+          Цвет категории
+          <input name="color" type="color" value="#7c3aed" />
+        </label>
+        <label>
+          Заметка
+          <textarea name="note" maxlength="240" rows="3">Вернуться к этому пункту при проектировании.</textarea>
+        </label>
+        <button type="submit">Сохранить якорь</button>
+      </form>
+      <div class="brextension-list">
+        <div class="brextension-filters">
+          <label>
+            Поиск
+            <input name="search" placeholder="Название якоря" value="Вторая память" />
+          </label>
+          <label>
+            Категория
+            <select name="category">
+              <option value="all">Все</option>
+              <option value="idea" selected>Идея</option>
+              <option value="draft">Черновик</option>
+            </select>
+          </label>
+        </div>
+        <h3>Список якорей</h3>
+        <div class="brextension-anchors">
+          <div class="brextension-anchor">
+            <div class="brextension-anchor-title">Идея про «Вторую память»</div>
+            <div class="brextension-anchor-meta">
+              <span class="brextension-chip" style="--chip:#7c3aed">Идея</span>
+              <button type="button" class="brextension-jump">Перейти</button>
+              <button type="button" class="brextension-delete">Удалить</button>
+            </div>
+            <p class="brextension-note">Вернуться к этому пункту при проектировании.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </body>
+</html>
