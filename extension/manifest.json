@@ -3,7 +3,10 @@
   "name": "Brextension Anchors",
   "version": "0.1.0",
   "description": "User anchors for ChatGPT messages.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "contextMenus"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {

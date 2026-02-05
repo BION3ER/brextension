@@ -22,7 +22,8 @@ const state = {
   activeMessageId: null,
   anchors: [],
   query: "",
-  categoryFilter: "all"
+  categoryFilter: "all",
+  pendingSelection: ""
 };
 
 const adapters = [
@@ -89,6 +90,21 @@ const resolveMessageId = (message, index) => {
     message.getAttribute("id") ||
     stableIdFromText(message.textContent || "", index)
   );
+};
+
+const findMessageFromSelection = (selection) => {
+  if (!selection?.anchorNode) return null;
+  const adapter = getAdapter();
+  const messages = adapter.findMessages();
+  const anchorElement =
+    selection.anchorNode.nodeType === Node.ELEMENT_NODE
+      ? selection.anchorNode
+      : selection.anchorNode.parentElement;
+  if (!anchorElement) return null;
+  const message = messages.find((node) => node.contains(anchorElement));
+  if (!message) return null;
+  const index = messages.indexOf(message);
+  return { message, messageId: resolveMessageId(message, index) };
 };
 
 const findMessageElements = () => {
@@ -187,6 +203,15 @@ const ensurePanel = () => {
   });
 };
 
+const populateForm = ({ title = "", note = "" }) => {
+  const panel = document.getElementById(PANEL_ID);
+  if (!panel) return;
+  const titleInput = panel.querySelector("input[name='title']");
+  const noteInput = panel.querySelector("textarea[name='note']");
+  if (titleInput && title) titleInput.value = title;
+  if (noteInput && note) noteInput.value = note;
+};
+
 const ensureToggle = () => {
   if (document.getElementById(TOGGLE_ID)) return;
   const toggle = document.createElement("button");
@@ -238,6 +263,7 @@ const handleSubmit = async (event) => {
   renderAnchors();
   form.reset();
   form.querySelector("input[name='color']").value = anchor.color;
+  state.pendingSelection = "";
 };
 
 const handleJump = (messageId) => {
@@ -326,3 +352,20 @@ if (document.readyState === "loading") {
 } else {
   init();
 }
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type !== "BREXTENSION_ADD_ANCHOR") return;
+  const selection = String(message.selectionText || "").trim();
+  if (!selection) return;
+  const selectionInfo = findMessageFromSelection(window.getSelection());
+  if (selectionInfo?.messageId) {
+    state.activeMessageId = selectionInfo.messageId;
+  }
+  state.pendingSelection = selection;
+  openPanel();
+  populateForm({
+    title: selection.length > 60 ? `${selection.slice(0, 57)}...` : selection,
+    note: selection
+  });
+  focusForm();
+});
