@@ -257,6 +257,7 @@ const handleSubmit = async (event) => {
     category: String(formData.get("category") || "").trim(),
     color: String(formData.get("color") || "#7c3aed"),
     note: String(formData.get("note") || "").trim(),
+    selectionText: state.pendingSelection || "",
     createdAt: new Date().toISOString()
   };
   state.anchors = await storage.saveAnchor(anchor);
@@ -264,6 +265,21 @@ const handleSubmit = async (event) => {
   form.reset();
   form.querySelector("input[name='color']").value = anchor.color;
   state.pendingSelection = "";
+};
+
+const findSelectionMatch = (root, selectionText) => {
+  if (!selectionText) return null;
+  const normalized = selectionText.replace(/\s+/g, " ").trim();
+  if (!normalized) return null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    const nodeText = node.textContent?.replace(/\s+/g, " ").trim() || "";
+    if (nodeText.includes(normalized)) {
+      return node.parentElement || null;
+    }
+  }
+  return null;
 };
 
 const handleJump = (messageId) => {
@@ -331,7 +347,18 @@ const renderAnchors = () => {
       </div>
       ${anchor.note ? `<p class="brextension-note">${anchor.note}</p>` : ""}
     `;
-    item.querySelector(".brextension-jump").addEventListener("click", () => handleJump(anchor.messageId));
+    item.querySelector(".brextension-jump").addEventListener("click", () => {
+      handleJump(anchor.messageId);
+      const target =
+        document.querySelector(`[data-message-id="${CSS.escape(anchor.messageId)}"]`) ||
+        document.getElementById(anchor.messageId);
+      const match = target ? findSelectionMatch(target, anchor.selectionText) : null;
+      if (match) {
+        match.scrollIntoView({ behavior: "smooth", block: "center" });
+        match.classList.add("brextension-highlight");
+        setTimeout(() => match.classList.remove("brextension-highlight"), 1200);
+      }
+    });
     item.querySelector(".brextension-delete").addEventListener("click", () => handleDelete(anchor.anchorId));
     container.appendChild(item);
   });
@@ -362,10 +389,22 @@ chrome.runtime.onMessage.addListener((message) => {
     state.activeMessageId = selectionInfo.messageId;
   }
   state.pendingSelection = selection;
-  openPanel();
-  populateForm({
-    title: selection.length > 60 ? `${selection.slice(0, 57)}...` : selection,
-    note: selection
+  const autoTitle = selection.length > 60 ? `${selection.slice(0, 57)}...` : selection;
+  const autoAnchor = {
+    anchorId: crypto.randomUUID(),
+    messageId: state.activeMessageId || stableIdFromText(selection, Date.now()),
+    title: autoTitle,
+    category: "",
+    color: "#7c3aed",
+    note: selection,
+    selectionText: selection,
+    createdAt: new Date().toISOString()
+  };
+  storage.saveAnchor(autoAnchor).then((anchors) => {
+    state.anchors = anchors;
+    renderAnchors();
   });
+  openPanel();
+  populateForm({ title: autoTitle, note: selection });
   focusForm();
 });
